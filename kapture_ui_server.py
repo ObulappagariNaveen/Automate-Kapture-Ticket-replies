@@ -191,6 +191,7 @@ def make_args(body: dict[str, Any]):
     args.draft_id = str(body.get("draft_id") or "0")
     args.from_email = str(body.get("from_email") or kapture.FROM_EMAIL)
     args.cc_email = str(body.get("cc_email") or "")
+    args.already_sent_ticket_ids = set(load_stats().get("sent_ticket_ids") or [])
     return args
 
 

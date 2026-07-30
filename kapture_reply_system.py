@@ -56,6 +56,73 @@ VALMO_EMAILS = {
     "tech-support@valmo.in",
     "valmo-support-3@valmo.in",
 }
+VALMO_REPLY_NAMES = {
+    DEFAULT_AGENT_NAME.casefold(),
+    "valmo tech support",
+    "automation",
+}
+
+
+def flatten_fields(value: Any, prefix: str = "") -> list[tuple[str, str]]:
+    fields: list[tuple[str, str]] = []
+    if isinstance(value, dict):
+        for key, child in value.items():
+            child_prefix = f"{prefix}.{key}" if prefix else str(key)
+            fields.extend(flatten_fields(child, child_prefix))
+    elif isinstance(value, list):
+        for index, child in enumerate(value[:30]):
+            child_prefix = f"{prefix}[{index}]"
+            fields.extend(flatten_fields(child, child_prefix))
+    elif value not in (None, ""):
+        fields.append((prefix, str(value)))
+    return fields
+
+
+def latest_reply_from_valmo_evidence(task: dict[str, Any]) -> str:
+    """
+    Kapture ticket-detail responses differ by view/version. When sender fields are
+    present, use only latest/conversation/reply/message-looking fields so generic
+    group or disposition labels do not cause false skips.
+    """
+    timeline_keys = ("last", "latest", "recent", "conversation", "reply", "message", "mail", "email")
+    sender_keys = (
+        "from",
+        "sender",
+        "agent",
+        "employee",
+        "responder",
+        "createdby",
+        "created_by",
+        "updatedby",
+        "updated_by",
+        "user",
+        "name",
+    )
+    blocked_recipient_keys = ("customer", "requester", "requestor", "to", "cc", "bcc")
+    valmo_emails = {email.casefold() for email in VALMO_EMAILS | {FROM_EMAIL}}
+
+    for field, raw_value in flatten_fields(task):
+        normalized_field = field.replace("-", "_").casefold()
+        if not any(marker in normalized_field for marker in timeline_keys):
+            continue
+        if any(marker in normalized_field for marker in blocked_recipient_keys):
+            continue
+        if not any(marker in normalized_field for marker in sender_keys):
+            continue
+
+        normalized_value = " ".join(raw_value.replace("\u00a0", " ").split()).casefold()
+        if not normalized_value:
+            continue
+        if any(email in normalized_value for email in valmo_emails) or "@valmo.in" in normalized_value:
+            return f"{field}={raw_value[:120]}"
+        if any(name in normalized_value for name in VALMO_REPLY_NAMES):
+            return f"{field}={raw_value[:120]}"
+    return ""
+
+
+def already_sent_by_automation(ticket_id: str, args: argparse.Namespace) -> bool:
+    sent_ids = getattr(args, "already_sent_ticket_ids", set()) or set()
+    return str(ticket_id) in {str(value) for value in sent_ids}
 
 
 def env_required(name: str) -> str:
@@ -400,6 +467,7 @@ def evaluate_ticket(
     substatus_key = str(task.get("substatusKey") or "")
     to_email = derive_to_email(task)
     customer_name = derive_customer_name(task)
+    valmo_reply_evidence = latest_reply_from_valmo_evidence(task)
 
     reasons = []
     if args.only_pending and status.lower() != "pending":
@@ -410,6 +478,10 @@ def evaluate_ticket(
         substatus.lower() == "replied" or substatus_key.upper() == "RES"
     ):
         reasons.append("substatus_indicates_already_replied")
+    if args.skip_replied_substatus and already_sent_by_automation(ticket_id, args):
+        reasons.append("already_sent_by_this_automation")
+    if args.skip_replied_substatus and valmo_reply_evidence:
+        reasons.append("latest_reply_looks_from_valmo")
     if any(email in VALMO_EMAILS for email in normalized_email_list(to_email)):
         reasons.append("to_email_is_valmo")
 
@@ -433,6 +505,7 @@ def evaluate_ticket(
         "substatus_key": substatus_key,
         "last_source": str(task.get("lastSource") or ""),
         "last_conversation_time": str(task.get("lastConvesationTime") or ""),
+        "valmo_reply_evidence": valmo_reply_evidence,
         "url": str(task.get("url") or ""),
         "eligible": not reasons,
         "reason": ";".join(reasons),
