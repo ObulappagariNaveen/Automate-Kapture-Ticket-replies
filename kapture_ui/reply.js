@@ -23,6 +23,7 @@ function payload() {
     limit: Number($("limit").value || 5),
     only_pending: $("onlyPending").checked,
     skip_replied_substatus: $("skipReplied").checked,
+    manual_skip_ticket_ids: $("manualSkipTicketIds").value,
     ...readConfigForm(),
     status_action: $("statusAction").value,
     pending_sub_status: $("pendingSubStatus").value,
@@ -207,9 +208,10 @@ function renderTracker(data) {
   $("totalResolvedMetric").textContent = data.total_resolved || 0;
   $("totalSentMetric").textContent = data.total_sent || 0;
   const last = data.last_run;
+  const manualSkip = data.manual_skip_total ? ` Manual skip IDs: ${data.manual_skip_total}.` : "";
   $("lastRunText").textContent = last
-    ? `Last run: ${last.sent_count || 0} sent, ${last.resolved_count || 0} resolved at ${last.timestamp || ""}`
-    : "No send run recorded yet.";
+    ? `Last run: ${last.sent_count || 0} sent, ${last.resolved_count || 0} resolved at ${last.timestamp || ""}.${manualSkip}`
+    : `No send run recorded yet.${manualSkip}`;
 }
 
 $("dryRunBtn").addEventListener("click", async () => {

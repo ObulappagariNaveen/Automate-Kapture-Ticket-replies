@@ -183,6 +183,11 @@ def already_sent_by_automation(ticket_id: str, args: argparse.Namespace) -> bool
     return str(ticket_id) in {str(value) for value in sent_ids}
 
 
+def manually_marked_already_replied(ticket_id: str, args: argparse.Namespace) -> bool:
+    skip_ids = getattr(args, "manual_skip_ticket_ids", set()) or set()
+    return str(ticket_id) in {str(value) for value in skip_ids}
+
+
 def env_required(name: str) -> str:
     value = os.environ.get(name)
     if not value:
@@ -539,6 +544,8 @@ def evaluate_ticket(
         reasons.append("substatus_indicates_already_replied")
     if args.skip_replied_substatus and already_sent_by_automation(ticket_id, args):
         reasons.append("already_sent_by_this_automation")
+    if args.skip_replied_substatus and manually_marked_already_replied(ticket_id, args):
+        reasons.append("manually_marked_already_replied")
     if args.skip_replied_substatus and valmo_reply_evidence:
         reasons.append("latest_reply_looks_from_valmo")
     if args.skip_replied_substatus and prior_valmo_evidence:

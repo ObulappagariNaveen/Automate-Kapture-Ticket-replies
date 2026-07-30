@@ -26,6 +26,7 @@ ROOT = Path(__file__).resolve().parent
 UI_ROOT = ROOT / "kapture_ui"
 ENV_FILE = ROOT / "kapture.env"
 STATS_FILE = ROOT / "kapture_ticket_stats.json"
+SKIP_TICKET_IDS_FILE = ROOT / "kapture_skip_ticket_ids.txt"
 sys.path.insert(0, str(ROOT))
 
 import kapture_reply_system as kapture  # noqa: E402
@@ -71,6 +72,33 @@ def save_stats(stats: dict[str, Any]) -> None:
     STATS_FILE.write_text(json.dumps(stats, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
+def parse_id_text(value: Any) -> list[str]:
+    if isinstance(value, list):
+        items = value
+    else:
+        items = str(value or "").replace(",", "\n").splitlines()
+    seen = set()
+    ids = []
+    for item in items:
+        ticket_id = str(item).strip()
+        if not ticket_id or ticket_id.startswith("#"):
+            continue
+        ticket_id = ticket_id.split("#", 1)[0].strip()
+        if ticket_id and ticket_id not in seen:
+            seen.add(ticket_id)
+            ids.append(ticket_id)
+    return ids
+
+
+def load_manual_skip_ticket_ids() -> set[str]:
+    if not SKIP_TICKET_IDS_FILE.exists():
+        return set()
+    try:
+        return set(parse_id_text(SKIP_TICKET_IDS_FILE.read_text(encoding="utf-8")))
+    except OSError:
+        return set()
+
+
 def stats_summary() -> dict[str, Any]:
     stats = load_stats()
     today = now_local().date().isoformat()
@@ -80,6 +108,7 @@ def stats_summary() -> dict[str, Any]:
         "ok": True,
         "total_sent": len(stats.get("sent_ticket_ids") or []),
         "total_resolved": len(stats.get("resolved_ticket_ids") or []),
+        "manual_skip_total": len(load_manual_skip_ticket_ids()),
         "today_sent": sum(int(run.get("sent_count") or 0) for run in today_runs),
         "today_resolved": sum(int(run.get("resolved_count") or 0) for run in today_runs),
         "last_run": runs[-1] if runs else None,
@@ -192,22 +221,12 @@ def make_args(body: dict[str, Any]):
     args.from_email = str(body.get("from_email") or kapture.FROM_EMAIL)
     args.cc_email = str(body.get("cc_email") or "")
     args.already_sent_ticket_ids = set(load_stats().get("sent_ticket_ids") or [])
+    args.manual_skip_ticket_ids = load_manual_skip_ticket_ids() | set(parse_id_text(body.get("manual_skip_ticket_ids") or ""))
     return args
 
 
 def parse_ticket_ids(body: dict[str, Any]) -> list[str]:
-    raw = body.get("ticket_ids") or ""
-    if isinstance(raw, list):
-        items = raw
-    else:
-        items = str(raw).replace(",", "\n").splitlines()
-    seen = set()
-    ticket_ids = []
-    for item in items:
-        value = str(item).strip()
-        if value and value not in seen:
-            seen.add(value)
-            ticket_ids.append(value)
+    ticket_ids = parse_id_text(body.get("ticket_ids") or "")
     limit = int(body.get("limit") or 5)
     return ticket_ids[:limit]
 
