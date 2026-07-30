@@ -83,7 +83,7 @@ function renderRows(rows) {
       const evidence = [row.valmo_reply_evidence, row.prior_valmo_reply_evidence]
         .filter(Boolean)
         .join(" | ");
-      const reason = evidence ? `${row.reason || ""} (${evidence})` : row.reason || "";
+      const reason = formatReason(row.reason || "", evidence);
       const response = row.send_response ? `HTTP ${row.send_http_status}: ${row.send_response}` : reason;
       const updateResponse = row.update_response
         ? `HTTP ${row.update_http_status}: ${row.update_response}`
@@ -109,6 +109,24 @@ function renderRows(rows) {
   $("eligibleMetric").textContent = eligible;
   $("skippedMetric").textContent = total - eligible;
   $("sendBtn").disabled = eligible === 0;
+}
+
+function formatReason(reason, evidence = "") {
+  const labels = {
+    manually_marked_already_replied: "Already replied / skipped from skip list",
+    already_sent_by_this_automation: "Already replied / sent earlier by this automation",
+    conversation_contains_prior_valmo_reply: "Already replied / Valmo reply found in conversation",
+    latest_reply_looks_from_valmo: "Already replied / latest sender looks like Valmo",
+    substatus_indicates_already_replied: "Already replied / Kapture substatus is Replied",
+    missing_to_email: "Skipped / missing customer email",
+    to_email_is_valmo: "Skipped / recipient is Valmo support email",
+  };
+  const parts = String(reason || "")
+    .split(";")
+    .filter(Boolean)
+    .map((part) => labels[part] || part);
+  const text = parts.join("; ") || "";
+  return evidence ? `${text} (${evidence})` : text;
 }
 
 function bytesToBase64(bytes) {
@@ -219,7 +237,8 @@ $("dryRunBtn").addEventListener("click", async () => {
     log("Running dry run...");
     const data = await api("/api/dry-run", payload());
     renderRows(data.rows);
-    log(`Dry run complete. Rows: ${data.rows.length}`);
+    const eligible = data.rows.filter((row) => row.eligible).length;
+    log(`Dry run complete. Total: ${data.rows.length}, Eligible: ${eligible}, Skipped: ${data.rows.length - eligible}`);
   } catch (err) {
     log(`Dry run failed: ${err.message}`);
   }
