@@ -1,0 +1,8 @@
+kapture.env
+kapture_ticket_stats.json
+__pycache__/
+*.pyc
+.DS_Store
+.venv/
+*.log
+kapture-ui.*.log

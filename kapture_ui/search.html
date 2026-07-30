@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kapture Keyword Search</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div>
+          <h1>Keyword Search</h1>
+          <p>Fetch pending Kapture tickets, filter by keywords, and export the matches.</p>
+        </div>
+        <div class="topbar-right">
+          <nav class="nav" aria-label="Workflow">
+            <a class="active" href="/search.html">Keyword Search</a>
+            <a href="/reply.html">Send Replies</a>
+          </nav>
+          <div class="env" id="envStatus">Checking config...</div>
+        </div>
+      </header>
+
+      <section class="config-panel">
+        <details>
+          <summary>Config</summary>
+          <div class="config-grid">
+            <div class="field">
+              <label for="getToken">Ticket Get Authorization</label>
+              <input id="getToken" type="password" placeholder="Required on reply page" />
+            </div>
+            <div class="field">
+              <label for="pullToken">Ticket Pull Authorization</label>
+              <input id="pullToken" type="password" placeholder="Optional if username/password fallback works" />
+            </div>
+            <div class="field">
+              <label for="updateToken">Ticket Update Authorization</label>
+              <input id="updateToken" type="password" placeholder="Required for status update" />
+            </div>
+            <div class="field">
+              <label for="username">Kapture Username</label>
+              <input id="username" autocomplete="username" placeholder="Required on reply page" />
+            </div>
+            <div class="field">
+              <label for="password">Kapture Password</label>
+              <input id="password" type="password" autocomplete="current-password" placeholder="Required on reply page" />
+            </div>
+          </div>
+          <button id="saveConfigBtn">Save Config For This Session</button>
+        </details>
+      </section>
+
+      <section class="page-intro">
+        <div>
+          <h2>Find Tickets</h2>
+          <p>Search starts from June 14 by default because your pending backlog begins there.</p>
+        </div>
+        <div class="page-actions">
+          <button id="countBtn">Count Date</button>
+          <button id="searchBtn" class="primary">Fetch & Filter</button>
+          <button id="downloadSearchBtn" disabled>Download CSV</button>
+          <button id="useMatchesBtn" disabled>Use Matched Tickets</button>
+        </div>
+      </section>
+
+      <section class="search-panel full">
+        <div class="search-row flush">
+          <div class="field">
+            <label for="searchStartDate">Search From</label>
+            <input id="searchStartDate" type="date" />
+          </div>
+          <div class="field">
+            <label for="searchEndDate">Search To</label>
+            <input id="searchEndDate" type="date" />
+          </div>
+          <div class="field">
+            <label for="searchStatus">Status</label>
+            <select id="searchStatus">
+              <option value="P">Pending</option>
+              <option value="">All</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="matchMode">Match Mode</label>
+            <select id="matchMode">
+              <option value="any">Any keyword</option>
+              <option value="all">All keywords</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="maxResults">Max Results</label>
+            <input id="maxResults" type="number" min="1" max="1000" value="1000" />
+          </div>
+        </div>
+        <div class="search-row flush">
+          <div class="field grow">
+            <label for="keywords">Keywords</label>
+            <input id="keywords" placeholder="Comma separated. Case does not matter, e.g. DRS, drs, Pending" />
+          </div>
+        </div>
+      </section>
+
+      <section class="summary split">
+        <div>
+          <span class="metric" id="scannedMetric">0</span>
+          <span>Scanned</span>
+        </div>
+        <div>
+          <span class="metric ok" id="matchedMetric">0</span>
+          <span>Matched</span>
+        </div>
+        <div>
+          <span class="metric warn" id="countMetric">0</span>
+          <span>Date Count</span>
+        </div>
+        <div>
+          <span class="metric violet" id="agedMetric">0</span>
+          <span>Aged Pending</span>
+        </div>
+      </section>
+
+      <section class="aged-panel">
+        <div class="section-head">
+          <h2>Aged Pending</h2>
+          <span>Older tickets that still look unreplied</span>
+        </div>
+        <div class="aged-workspace">
+          <div class="aged-controls">
+            <div class="field">
+              <label for="agedStartDate">Backlog From</label>
+              <input id="agedStartDate" type="date" />
+            </div>
+            <div class="field tiny">
+              <label for="olderThanDays">Older Than</label>
+              <input id="olderThanDays" type="number" min="1" max="365" value="10" />
+            </div>
+            <div class="field small">
+              <label for="agedSubstatuses">Substatus Keys</label>
+              <input id="agedSubstatuses" value="US,PS" />
+            </div>
+            <div class="field small">
+              <label for="agedMaxResults">Max Results</label>
+              <input id="agedMaxResults" type="number" min="1" max="3000" value="1000" />
+            </div>
+            <button id="agedPendingBtn" class="primary">Find Aged Tickets</button>
+            <button id="downloadAgedBtn" disabled>Download Aged CSV</button>
+            <button id="useAgedBtn" disabled>Use Aged Tickets</button>
+          </div>
+          <div class="aged-note">
+            Current logic checks pending tickets with substatus keys such as <strong>US</strong> and <strong>PS</strong>. Add <strong>CRS</strong> only when you also want customer-replied tickets.
+          </div>
+          <div class="aged-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Ticket</th>
+                  <th>Age</th>
+                  <th>Status</th>
+                  <th>Substatus</th>
+                  <th>Substatus Key</th>
+                  <th>Title</th>
+                </tr>
+              </thead>
+              <tbody id="agedResultsBody">
+                <tr>
+                  <td colspan="6" class="empty">Find aged tickets to see the backlog here.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="count-panel compact">
+        <div class="section-head">
+          <h2>Daily Count</h2>
+          <span>Optional created-ticket count</span>
+        </div>
+        <div class="field">
+          <label for="countDate">Created Date</label>
+          <input id="countDate" type="date" />
+        </div>
+        <pre id="countResult">No count run yet.</pre>
+      </section>
+
+      <section class="ocr-panel">
+        <div class="section-head">
+          <h2>OCR Test</h2>
+          <span>Read text from one screenshot</span>
+        </div>
+        <div class="ocr-controls">
+          <div class="field grow">
+            <label for="ocrImage">Screenshot Image</label>
+            <input id="ocrImage" type="file" accept="image/*" />
+          </div>
+          <div class="field grow">
+            <label for="ocrKeywords">OCR Keywords</label>
+            <input id="ocrKeywords" placeholder="Comma separated, e.g. connection timeout, invalid status" />
+          </div>
+          <div class="field grow">
+            <label for="ocrPattern">Issue Pattern</label>
+            <input id="ocrPattern" value="Manifest {ANY} is in COMPLETED status. Please contact support" />
+          </div>
+          <button id="ocrTestBtn" class="primary">Read Screenshot</button>
+        </div>
+        <div class="ocr-result-grid">
+          <div>
+            <strong>Pattern / Keywords</strong>
+            <span id="ocrMatchedKeywords">No OCR test run yet.</span>
+          </div>
+          <div>
+            <strong>Extracted Text</strong>
+            <pre id="ocrResult">Upload one screenshot and click Read Screenshot.</pre>
+          </div>
+        </div>
+      </section>
+
+      <section class="category-panel">
+        <div class="section-head">
+          <h2>Category Report</h2>
+          <span>Daily volume for DRS, BTS, or other categories</span>
+        </div>
+        <div class="category-workspace">
+          <div class="report-controls">
+            <div class="field">
+              <label for="categoryStartDate">Report From</label>
+              <input id="categoryStartDate" type="date" />
+            </div>
+            <div class="field">
+              <label for="categoryEndDate">Report To</label>
+              <input id="categoryEndDate" type="date" />
+            </div>
+            <div class="field">
+              <label for="categoryStatus">Status</label>
+              <select id="categoryStatus">
+                <option value="pending_completed">Pending + Completed</option>
+                <option value="P">Pending</option>
+                <option value="C">Completed</option>
+                <option value="">All</option>
+              </select>
+            </div>
+            <div class="field grow">
+              <label for="categories">Categories</label>
+              <input id="categories" value="DRS,BTS" placeholder="Comma separated, e.g. DRS,BTS" />
+            </div>
+            <button id="categoryReportBtn" class="primary">Generate Report</button>
+            <button id="downloadCategoryReportBtn" disabled>Download Report CSV</button>
+          </div>
+          <div class="report-meta" id="categoryReportMeta">No category report run yet.</div>
+          <div class="report-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Status</th>
+                  <th>Category</th>
+                  <th>Count</th>
+                </tr>
+              </thead>
+              <tbody id="categoryReportBody">
+                <tr>
+                  <td colspan="4" class="empty">Generate a report to see daily category counts.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="table-wrap">
+        <div class="section-head table-head">
+          <h2>Keyword Results</h2>
+          <span id="searchMeta">No keyword search run yet.</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Ticket</th>
+              <th>Status</th>
+              <th>Substatus</th>
+              <th>Title</th>
+              <th>Matched Keywords</th>
+              <th>Matched Fields</th>
+            </tr>
+          </thead>
+          <tbody id="searchResultsBody">
+            <tr>
+              <td colspan="6" class="empty">Run keyword search to see matches here.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="log">
+        <h2>Activity</h2>
+        <pre id="activity">Ready.</pre>
+      </section>
+    </main>
+    <script src="/common.js"></script>
+    <script src="/search.js"></script>
+  </body>
+</html>

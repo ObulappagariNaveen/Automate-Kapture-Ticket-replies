@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kapture Send Replies</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div>
+          <h1>Send Replies</h1>
+          <p>Dry run selected tickets, review eligibility, then send controlled replies.</p>
+        </div>
+        <div class="topbar-right">
+          <nav class="nav" aria-label="Workflow">
+            <a href="/search.html">Keyword Search</a>
+            <a class="active" href="/reply.html">Send Replies</a>
+          </nav>
+          <div class="env" id="envStatus">Checking config...</div>
+        </div>
+      </header>
+
+      <section class="config-panel">
+        <details>
+          <summary>Config</summary>
+          <div class="config-grid">
+            <div class="field">
+              <label for="getToken">Ticket Get Authorization</label>
+              <input id="getToken" type="password" placeholder="Required for dry run" />
+            </div>
+            <div class="field">
+              <label for="pullToken">Ticket Pull Authorization</label>
+              <input id="pullToken" type="password" placeholder="Optional if username/password fallback works" />
+            </div>
+            <div class="field">
+              <label for="updateToken">Ticket Update Authorization</label>
+              <input id="updateToken" type="password" placeholder="Required for status update" />
+            </div>
+            <div class="field">
+              <label for="username">Kapture Username</label>
+              <input id="username" autocomplete="username" placeholder="Required for send" />
+            </div>
+            <div class="field">
+              <label for="password">Kapture Password</label>
+              <input id="password" type="password" autocomplete="current-password" placeholder="Required for send" />
+            </div>
+          </div>
+          <button id="saveConfigBtn">Save Config For This Session</button>
+        </details>
+      </section>
+
+      <section class="toolbar">
+        <div class="section-head">
+          <h2>Ticket Review</h2>
+          <span>Paste IDs or load matches from search</span>
+        </div>
+        <div class="field grow">
+          <label for="ticketIds">Ticket IDs</label>
+          <textarea id="ticketIds" rows="5" placeholder="One ticket ID per line"></textarea>
+        </div>
+        <div class="stack">
+          <div class="field">
+            <label for="limit">Limit</label>
+            <input id="limit" type="number" min="1" max="300" value="5" />
+          </div>
+          <button id="loadMatchesBtn">Load Search Matches</button>
+          <label class="check">
+            <input id="onlyPending" type="checkbox" checked />
+            Pending only
+          </label>
+          <label class="check">
+            <input id="skipReplied" type="checkbox" checked />
+            Skip replied
+          </label>
+        </div>
+      </section>
+
+      <section class="compose">
+        <div class="section-head">
+          <h2>Reply</h2>
+          <span>Manual text used for eligible tickets</span>
+        </div>
+        <div class="field small">
+          <label for="greeting">Greeting</label>
+          <input id="greeting" value="Hi {name}," />
+        </div>
+        <div class="field grow">
+          <label for="message">Reply Message</label>
+          <div
+            id="message"
+            class="editor"
+            contenteditable="true"
+            role="textbox"
+            aria-multiline="true"
+            data-placeholder="Type the reply message here. You can paste screenshots directly into this box."
+          ></div>
+        </div>
+      </section>
+
+      <section class="attachment-panel">
+        <div class="section-head">
+          <h2>Files</h2>
+          <span>Optional screenshots or attachments</span>
+        </div>
+        <div class="field grow">
+          <label for="attachments">Attachments / Screenshots</label>
+          <input id="attachments" type="file" multiple />
+        </div>
+        <button id="clearAttachmentsBtn">Clear Attachments</button>
+        <div class="attachment-list" id="attachmentList">No attachments selected.</div>
+      </section>
+
+      <section class="status-panel">
+        <div class="section-head">
+          <h2>Status</h2>
+          <span>Optional update after send</span>
+        </div>
+        <div class="field small">
+          <label for="statusAction">After Successful Reply</label>
+          <select id="statusAction">
+            <option value="none">No status change</option>
+            <option value="pending">Put to Pending</option>
+            <option value="completed">Mark Completed</option>
+          </select>
+        </div>
+        <div class="field tiny">
+          <label for="pendingSubStatus">Pending Key</label>
+          <input id="pendingSubStatus" value="US" />
+        </div>
+        <div class="field small">
+          <label for="completedSubStatusPreset">Disposition Type</label>
+          <select id="completedSubStatusPreset">
+            <option value="WOC">Waiting on Customer</option>
+            <option value="RS">Resolved</option>
+            <option value="CL">Closed</option>
+            <option value="PS">Pending</option>
+            <option value="US">Unattended</option>
+            <option value="CRS">Customer Replied</option>
+            <option value="RES">Replied</option>
+            <option value="custom">Custom Key</option>
+          </select>
+        </div>
+        <div class="field tiny">
+          <label for="completedSubStatus">Completed Substatus</label>
+          <input id="completedSubStatus" value="WOC" />
+        </div>
+        <div class="field small">
+          <label for="statusAgentName">Agent Name</label>
+          <input id="statusAgentName" value="Obulappagari Naveen Kumar" />
+        </div>
+        <div class="field grow">
+          <label for="statusComment">Status Comment</label>
+          <input id="statusComment" placeholder="Remarks shown in Kapture Notes with your user name." />
+        </div>
+      </section>
+
+      <section class="actions">
+        <button id="dryRunBtn" class="primary">Run Dry Run</button>
+        <button id="sendBtn" class="danger" disabled>Send Eligible</button>
+        <button id="clearBtn">Clear</button>
+      </section>
+
+      <section class="summary">
+        <div>
+          <span class="metric" id="totalMetric">0</span>
+          <span>Total</span>
+        </div>
+        <div>
+          <span class="metric ok" id="eligibleMetric">0</span>
+          <span>Eligible</span>
+        </div>
+        <div>
+          <span class="metric warn" id="skippedMetric">0</span>
+          <span>Skipped</span>
+        </div>
+      </section>
+
+      <section class="tracker-panel">
+        <div class="section-head">
+          <h2>Resolution Tracker</h2>
+          <span>Saved locally for this project</span>
+        </div>
+        <div class="tracker-grid">
+          <div>
+            <span class="metric ok" id="todayResolvedMetric">0</span>
+            <span>Resolved Today</span>
+          </div>
+          <div>
+            <span class="metric" id="todaySentMetric">0</span>
+            <span>Replies Sent Today</span>
+          </div>
+          <div>
+            <span class="metric ok" id="totalResolvedMetric">0</span>
+            <span>Total Resolved</span>
+          </div>
+          <div>
+            <span class="metric" id="totalSentMetric">0</span>
+            <span>Total Replies Sent</span>
+          </div>
+        </div>
+        <div class="tracker-foot">
+          <span id="lastRunText">No send run recorded yet.</span>
+          <button id="resetTrackerBtn">Reset Tracker</button>
+        </div>
+      </section>
+
+      <section class="table-wrap">
+        <div class="section-head table-head">
+          <h2>Dry Run Results</h2>
+          <span>Eligible tickets and send responses</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Ticket</th>
+              <th>Eligible</th>
+              <th>Status</th>
+              <th>Substatus</th>
+              <th>Name</th>
+              <th>To</th>
+              <th>Subject</th>
+              <th>Reason / Response</th>
+              <th>Status Update</th>
+            </tr>
+          </thead>
+          <tbody id="resultsBody">
+            <tr>
+              <td colspan="9" class="empty">Run a dry run to see tickets here.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="log">
+        <h2>Activity</h2>
+        <pre id="activity">Ready.</pre>
+      </section>
+    </main>
+    <script src="/common.js"></script>
+    <script src="/reply.js"></script>
+  </body>
+</html>

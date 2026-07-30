@@ -1,0 +1,1278 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kapture Ticket Reply Automation</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #172033;
+        --muted: #667085;
+        --line: #d9e2ef;
+        --paper: #ffffff;
+        --soft: #f4f8fc;
+        --blue: #2563eb;
+        --blue-soft: #eaf1ff;
+        --green: #07845d;
+        --green-soft: #e8f7ef;
+        --amber: #b45309;
+        --amber-soft: #fff4df;
+        --rose: #be123c;
+        --rose-soft: #ffe8ee;
+        --violet: #6d28d9;
+        --violet-soft: #f1e9ff;
+        --teal: #0f766e;
+        --teal-soft: #e4f7f5;
+        --shadow: 0 18px 45px rgba(23, 32, 51, 0.12);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background:
+          linear-gradient(135deg, rgba(37, 99, 235, 0.12), transparent 32%),
+          linear-gradient(225deg, rgba(7, 132, 93, 0.10), transparent 34%),
+          #eef4fb;
+        color: var(--ink);
+        font-family:
+          Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+          "Segoe UI", sans-serif;
+        line-height: 1.55;
+      }
+
+      a {
+        color: var(--blue);
+        text-decoration: none;
+      }
+
+      code,
+      pre {
+        font-family:
+          "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      }
+
+      .page {
+        width: min(1180px, calc(100% - 40px));
+        margin: 0 auto;
+      }
+
+      .hero {
+        padding: 48px 0 22px;
+      }
+
+      .hero-card {
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        box-shadow: var(--shadow);
+        padding: 34px;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 14px;
+        padding: 7px 10px;
+        border-radius: 999px;
+        background: var(--blue-soft);
+        color: #1d4ed8;
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      h1,
+      h2,
+      h3 {
+        margin: 0;
+        letter-spacing: 0;
+        line-height: 1.12;
+      }
+
+      h1 {
+        max-width: 850px;
+        font-size: 44px;
+      }
+
+      h2 {
+        font-size: 26px;
+      }
+
+      h3 {
+        font-size: 18px;
+      }
+
+      p {
+        margin: 0;
+      }
+
+      .hero p {
+        max-width: 850px;
+        margin-top: 16px;
+        color: var(--muted);
+        font-size: 18px;
+      }
+
+      .hero-meta {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+        margin-top: 26px;
+      }
+
+      .meta-box {
+        min-height: 92px;
+        padding: 16px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--soft);
+      }
+
+      .meta-box strong {
+        display: block;
+        color: var(--ink);
+        font-size: 14px;
+      }
+
+      .meta-box span {
+        display: block;
+        margin-top: 7px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .layout {
+        display: grid;
+        grid-template-columns: 260px minmax(0, 1fr);
+        gap: 24px;
+        align-items: start;
+        padding: 18px 0 56px;
+      }
+
+      .toc {
+        position: sticky;
+        top: 18px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.92);
+        box-shadow: 0 12px 30px rgba(23, 32, 51, 0.08);
+        padding: 16px;
+      }
+
+      .toc h2 {
+        margin-bottom: 12px;
+        font-size: 15px;
+      }
+
+      .toc a {
+        display: block;
+        padding: 8px 10px;
+        border-radius: 6px;
+        color: #344054;
+        font-size: 14px;
+      }
+
+      .toc a:hover {
+        background: var(--blue-soft);
+        color: #1d4ed8;
+      }
+
+      .content {
+        display: grid;
+        gap: 18px;
+      }
+
+      .section {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.96);
+        box-shadow: 0 12px 30px rgba(23, 32, 51, 0.08);
+        overflow: hidden;
+      }
+
+      .section-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 18px;
+        padding: 22px 24px;
+        border-bottom: 1px solid var(--line);
+        background: var(--soft);
+      }
+
+      .section-head p {
+        margin-top: 8px;
+        color: var(--muted);
+      }
+
+      .section-body {
+        padding: 24px;
+      }
+
+      .band-blue .section-head {
+        background: var(--blue-soft);
+      }
+
+      .band-green .section-head {
+        background: var(--green-soft);
+      }
+
+      .band-amber .section-head {
+        background: var(--amber-soft);
+      }
+
+      .band-violet .section-head {
+        background: var(--violet-soft);
+      }
+
+      .band-teal .section-head {
+        background: var(--teal-soft);
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        min-height: 28px;
+        padding: 5px 10px;
+        border-radius: 999px;
+        border: 1px solid currentColor;
+        font-size: 12px;
+        font-weight: 800;
+        white-space: nowrap;
+      }
+
+      .pill.blue {
+        color: var(--blue);
+        background: var(--blue-soft);
+      }
+
+      .pill.green {
+        color: var(--green);
+        background: var(--green-soft);
+      }
+
+      .pill.amber {
+        color: var(--amber);
+        background: var(--amber-soft);
+      }
+
+      .pill.rose {
+        color: var(--rose);
+        background: var(--rose-soft);
+      }
+
+      .grid-2,
+      .grid-3 {
+        display: grid;
+        gap: 14px;
+      }
+
+      .grid-2 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .grid-3 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .info {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 16px;
+        background: var(--paper);
+      }
+
+      .info h3 {
+        margin-bottom: 8px;
+      }
+
+      .info p,
+      .info li {
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      .info ul,
+      .info ol {
+        margin: 10px 0 0;
+        padding-left: 20px;
+      }
+
+      .flow {
+        display: grid;
+        gap: 10px;
+        counter-reset: step;
+      }
+
+      .step {
+        position: relative;
+        display: grid;
+        grid-template-columns: 42px minmax(0, 1fr);
+        gap: 12px;
+        align-items: start;
+        padding: 14px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: #ffffff;
+      }
+
+      .step > div:first-child {
+        display: none;
+      }
+
+      .step > div:last-child {
+        min-width: 0;
+      }
+
+      .step::before {
+        counter-increment: step;
+        content: counter(step);
+        display: grid;
+        place-items: center;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: var(--blue);
+        color: white;
+        font-weight: 800;
+      }
+
+      .step strong {
+        display: block;
+        margin-bottom: 4px;
+      }
+
+      .step span {
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--paper);
+      }
+
+      th,
+      td {
+        padding: 12px 13px;
+        border-bottom: 1px solid var(--line);
+        text-align: left;
+        vertical-align: top;
+        font-size: 14px;
+      }
+
+      th {
+        background: #edf2f8;
+        color: #475467;
+        font-size: 12px;
+        font-weight: 900;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+
+      tr:last-child td {
+        border-bottom: 0;
+      }
+
+      td code {
+        color: #1d4ed8;
+        font-size: 13px;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+      }
+
+      .api-list {
+        display: grid;
+        gap: 16px;
+      }
+
+      .api-card {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--paper);
+        overflow: hidden;
+      }
+
+      .api-title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 16px;
+        border-bottom: 1px solid var(--line);
+        background: #f8fbff;
+      }
+
+      .api-title h3 {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+      }
+
+      .method {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 58px;
+        min-height: 28px;
+        padding: 4px 8px;
+        border-radius: 6px;
+        color: white;
+        font-size: 12px;
+        font-weight: 900;
+      }
+
+      .method.get {
+        background: var(--green);
+      }
+
+      .method.post {
+        background: var(--blue);
+      }
+
+      .api-body {
+        padding: 16px;
+      }
+
+      .endpoint {
+        margin-bottom: 14px;
+        padding: 12px;
+        border-radius: 8px;
+        background: #101828;
+        color: #e8eef8;
+        overflow-x: auto;
+        white-space: nowrap;
+      }
+
+      .endpoint code {
+        color: #e8eef8;
+      }
+
+      .api-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+      }
+
+      .callout {
+        padding: 16px;
+        border: 1px solid var(--line);
+        border-left: 6px solid var(--blue);
+        border-radius: 8px;
+        background: var(--blue-soft);
+      }
+
+      .callout.green {
+        border-left-color: var(--green);
+        background: var(--green-soft);
+      }
+
+      .callout.amber {
+        border-left-color: var(--amber);
+        background: var(--amber-soft);
+      }
+
+      .callout.rose {
+        border-left-color: var(--rose);
+        background: var(--rose-soft);
+      }
+
+      .callout strong {
+        display: block;
+        margin-bottom: 6px;
+      }
+
+      .callout p {
+        color: #344054;
+      }
+
+      pre {
+        margin: 12px 0 0;
+        padding: 14px;
+        border-radius: 8px;
+        background: #101828;
+        color: #e8eef8;
+        overflow-x: auto;
+        font-size: 13px;
+      }
+
+      .small-note {
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .download-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 24px;
+      }
+
+      .download-link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 40px;
+        padding: 9px 14px;
+        border-radius: 8px;
+        background: var(--blue);
+        color: #ffffff;
+        font-weight: 800;
+      }
+
+      .download-link.secondary {
+        background: #ffffff;
+        color: var(--blue);
+        border: 1px solid var(--blue);
+      }
+
+      .footer {
+        padding: 20px 0 42px;
+        color: var(--muted);
+        font-size: 13px;
+        text-align: center;
+      }
+
+      @media (max-width: 900px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+
+        .toc {
+          position: static;
+        }
+
+        .hero-meta,
+        .grid-2,
+        .grid-3,
+        .api-grid {
+          grid-template-columns: 1fr;
+        }
+
+        h1 {
+          font-size: 34px;
+        }
+      }
+
+      @media print {
+        @page {
+          size: A4;
+          margin: 12mm;
+        }
+
+        body {
+          background: white;
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
+
+        .toc,
+        .download-row {
+          display: none;
+        }
+
+        .page {
+          width: 100%;
+        }
+
+        .layout {
+          display: block;
+        }
+
+        .section,
+        .hero-card {
+          box-shadow: none;
+          break-inside: avoid;
+        }
+
+        .hero {
+          padding: 0 0 14px;
+        }
+
+        .hero-meta,
+        .grid-2,
+        .api-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .grid-3 {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        .section {
+          margin-bottom: 14px;
+        }
+
+        .section-head,
+        .section-body,
+        .api-body {
+          padding: 16px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="hero page">
+      <div class="hero-card">
+        <div class="eyebrow">Internal Automation Document</div>
+        <h1>Kapture Ticket Reply Automation</h1>
+        <p>
+          A clear reference for the local Valmo Tech Support tool that searches Kapture tickets,
+          runs dry checks, sends controlled replies, updates ticket status, downloads reports,
+          and tracks daily resolution counts.
+        </p>
+        <div class="hero-meta">
+          <div class="meta-box">
+            <strong>Project</strong>
+            <span>Automate Kapture Ticket replies</span>
+          </div>
+          <div class="meta-box">
+            <strong>Local UI</strong>
+            <span>127.0.0.1:8765</span>
+          </div>
+          <div class="meta-box">
+            <strong>Primary Action</strong>
+            <span>Manual reply with dry-run validation</span>
+          </div>
+          <div class="meta-box">
+            <strong>Status Flow</strong>
+            <span>Optional Pending or Completed update</span>
+          </div>
+        </div>
+        <div class="download-row">
+          <a class="download-link" href="KAPTURE_TICKET_REPLY_AUTOMATION.pdf" download>Download PDF</a>
+          <a class="download-link secondary" href="KAPTURE_TICKET_REPLY_AUTOMATION.md" download>Download Markdown</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="page layout">
+      <aside class="toc" aria-label="Document sections">
+        <h2>Contents</h2>
+        <a href="#summary">Summary</a>
+        <a href="#locations">Project Locations</a>
+        <a href="#how-it-works">How It Works</a>
+        <a href="#ui-pages">UI Pages</a>
+        <a href="#external-apis">External Kapture APIs</a>
+        <a href="#local-apis">Local Backend APIs</a>
+        <a href="#config">Configuration</a>
+        <a href="#eligibility">Eligibility Checks</a>
+        <a href="#reply">Reply and Status Logic</a>
+        <a href="#reports">Search and Reports</a>
+        <a href="#tracker">Resolution Tracker</a>
+        <a href="#safety">Safety and Limits</a>
+        <a href="#limitations">Limitations</a>
+      </aside>
+
+      <div class="content">
+        <section id="summary" class="section band-blue">
+          <div class="section-head">
+            <div>
+              <h2>What We Built</h2>
+              <p>The tool is a local browser UI with a Python backend for controlled Kapture ticket operations.</p>
+            </div>
+            <span class="pill blue">Current Scope</span>
+          </div>
+          <div class="section-body">
+            <div class="grid-3">
+              <div class="info">
+                <h3>Search</h3>
+                <p>Pull pending or completed tickets by date range, search comma-separated keywords, and download matched rows.</p>
+              </div>
+              <div class="info">
+                <h3>Reply</h3>
+                <p>Paste ticket IDs, dry run eligibility, write a manual reply, attach screenshots, and send only eligible tickets.</p>
+              </div>
+              <div class="info">
+                <h3>Status</h3>
+                <p>After a successful reply, optionally put the ticket to pending or mark it completed with a Kapture status comment.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="locations" class="section">
+          <div class="section-head">
+            <div>
+              <h2>Project Locations</h2>
+              <p>Where the source code, local service copy, and browser pages live.</p>
+            </div>
+            <span class="pill green">Files</span>
+          </div>
+          <div class="section-body">
+            <table>
+              <thead>
+                <tr>
+                  <th>Item</th>
+                  <th>Location</th>
+                  <th>Purpose</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>VS Code project</td>
+                  <td><code>/Users/obulappagari.naveen/Documents/Codex/2026-07-07/hi-i-want-to-send-an/Automate Kapture Ticket replies</code></td>
+                  <td>Main source folder that should be edited and reviewed.</td>
+                </tr>
+                <tr>
+                  <td>Live service copy</td>
+                  <td><code>/Users/obulappagari.naveen/Library/KaptureReplyUI</code></td>
+                  <td>Folder used by the background local server.</td>
+                </tr>
+                <tr>
+                  <td>Keyword Search</td>
+                  <td><code>http://127.0.0.1:8765/search.html</code></td>
+                  <td>Search tickets, generate category reports, download CSV.</td>
+                </tr>
+                <tr>
+                  <td>Send Replies</td>
+                  <td><code>http://127.0.0.1:8765/reply.html</code></td>
+                  <td>Dry run ticket IDs and send replies.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="how-it-works" class="section band-green">
+          <div class="section-head">
+            <div>
+              <h2>How The Send Flow Works</h2>
+              <p>Every send run repeats the dry run before sending, so stale UI rows are not blindly used.</p>
+            </div>
+            <span class="pill green">Workflow</span>
+          </div>
+          <div class="section-body">
+            <div class="flow">
+              <div class="step">
+                <div></div>
+                <div><strong>Enter tickets and message</strong><span>Ticket IDs can be pasted manually or loaded from keyword-search matches.</span></div>
+              </div>
+              <div class="step">
+                <div></div>
+                <div><strong>Run dry run</strong><span>The backend fetches each ticket and checks whether it is safe to reply.</span></div>
+              </div>
+              <div class="step">
+                <div></div>
+                <div><strong>Review result table</strong><span>Eligible rows can be sent. Skipped rows show a reason.</span></div>
+              </div>
+              <div class="step">
+                <div></div>
+                <div><strong>Send eligible tickets</strong><span>The backend logs in to Kapture, sends the reply through the portal send-email API, and includes attachments when selected.</span></div>
+              </div>
+              <div class="step">
+                <div></div>
+                <div><strong>Optional status update</strong><span>If selected, the ticket is moved to pending or completed after the reply succeeds.</span></div>
+              </div>
+              <div class="step">
+                <div></div>
+                <div><strong>Track result</strong><span>The local tracker records sent and resolved counts for daily and total reporting.</span></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="ui-pages" class="section band-violet">
+          <div class="section-head">
+            <div>
+              <h2>UI Pages</h2>
+              <p>The app has two pages to keep searching and sending separate.</p>
+            </div>
+            <span class="pill blue">Browser UI</span>
+          </div>
+          <div class="section-body">
+            <div class="grid-2">
+              <div class="info">
+                <h3>Keyword Search Page</h3>
+                <ul>
+                  <li>Default start date is June 14.</li>
+                  <li>Searches pending tickets by default.</li>
+                  <li>Supports any keyword or all keywords.</li>
+                  <li>Can download matched results as CSV.</li>
+                  <li>Can generate daily category counts for DRS, BTS, or other terms.</li>
+                  <li>Can load matched ticket IDs into the Send Replies page.</li>
+                </ul>
+              </div>
+              <div class="info">
+                <h3>Send Replies Page</h3>
+                <ul>
+                  <li>Accepts manually pasted ticket IDs.</li>
+                  <li>Runs dry-run eligibility checks.</li>
+                  <li>Uses a manual reply message typed in the UI.</li>
+                  <li>Allows pasted screenshots and file attachments.</li>
+                  <li>Can leave status unchanged, put to pending, or mark completed.</li>
+                  <li>Shows reply and status API responses.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="external-apis" class="section band-amber">
+          <div class="section-head">
+            <div>
+              <h2>External Kapture APIs</h2>
+              <p>These are the Kapture endpoints the tool uses or documents from the portal flow.</p>
+            </div>
+            <span class="pill amber">Kapture</span>
+          </div>
+          <div class="section-body">
+            <div class="api-list">
+              <article class="api-card">
+                <div class="api-title">
+                  <h3><span class="method get">GET</span> Login Page</h3>
+                  <span class="pill green">Session Init</span>
+                </div>
+                <div class="api-body">
+                  <div class="endpoint"><code>https://meeshovalmotech.int.kapturecrm.com/nui/login</code></div>
+                  <div class="api-grid">
+                    <div class="info">
+                      <h3>What it is for</h3>
+                      <p>Initializes the Kapture portal session and cookie jar before login.</p>
+                    </div>
+                    <div class="info">
+                      <h3>What it does</h3>
+                      <p>Loads the login page and allows Kapture to issue initial cookies used by the following login API.</p>
+                    </div>
+                  </div>
+                </div>
+              </article>
+
+              <article class="api-card">
+                <div class="api-title">
+                  <h3><span class="method post">POST</span> Portal Login API</h3>
+                  <span class="pill green">Required For Send</span>
+                </div>
+                <div class="api-body">
+                  <div class="endpoint"><code>/api/version3/employee/kapture-employee-login.html?_uri=&lt;encoded login URL&gt;</code></div>
+                  <div class="api-grid">
+                    <div class="info">
+                      <h3>What it is for</h3>
+                      <p>Logs into the Kapture portal using username and password.</p>
+                    </div>
+                    <div class="info">
+                      <h3>What it does</h3>
+                      <p>Creates authenticated portal cookies. These cookies are used by the send-email API and can also be used as a fallback for ticket pull.</p>
+                    </div>
+                  </div>
+                  <pre>{
+  "username": "&lt;KAPTURE_USERNAME&gt;",
+  "pass": "&lt;KAPTURE_PASSWORD&gt;",
+  "session_create_key": "&lt;portal session key observed from Kapture&gt;"
+}</pre>
+                </div>
+              </article>
+
+              <article class="api-card">
+                <div class="api-title">
+                  <h3><span class="method post">POST</span> Get Ticket By Ticket ID</h3>
+                  <span class="pill blue">Dry Run</span>
+                </div>
+                <div class="api-body">
+                  <div class="endpoint"><code>/search-ticket-by-ticket-id.html/v.2.0</code></div>
+                  <div class="api-grid">
+                    <div class="info">
+                      <h3>What it is for</h3>
+                      <p>Fetches full details for one Kapture ticket ID.</p>
+                    </div>
+                    <div class="info">
+                      <h3>What it does</h3>
+                      <p>Returns ticket data needed for eligibility checks, greeting name, recipient email, task ID, folder ID, message ID, subject, status, and substatus.</p>
+                    </div>
+                  </div>
+                  <pre>{
+  "ticket_ids": "4781001540055"
+}</pre>
+                  <table>
+                    <thead>
+                      <tr><th>Field Used</th><th>Why It Matters</th></tr>
+                    </thead>
+                    <tbody>
+                      <tr><td><code>ticketId</code></td><td>Main ticket number.</td></tr>
+                      <tr><td><code>taskId</code></td><td>Required for send-email payload.</td></tr>
+                      <tr><td><code>folderId</code></td><td>Required for send-email payload.</td></tr>
+                      <tr><td><code>lastConversationId</code></td><td>Used as message ID in the reply payload.</td></tr>
+                      <tr><td><code>customerEmail</code>, <code>ticketEmail</code>, <code>email</code></td><td>Reply recipient.</td></tr>
+                      <tr><td><code>status</code></td><td>Used for pending-only validation.</td></tr>
+                      <tr><td><code>substatus</code>, <code>substatusKey</code></td><td>Used to skip tickets already replied.</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </article>
+
+              <article class="api-card">
+                <div class="api-title">
+                  <h3><span class="method post">POST</span> Pull Tickets By Date Range</h3>
+                  <span class="pill violet">Search and Reports</span>
+                </div>
+                <div class="api-body">
+                  <div class="endpoint"><code>/select-ticket-between-start-and-end-dates.html/v.2.0</code></div>
+                  <div class="api-grid">
+                    <div class="info">
+                      <h3>What it is for</h3>
+                      <p>Fetches many tickets by date, status, limit, and offset.</p>
+                    </div>
+                    <div class="info">
+                      <h3>What it does</h3>
+                      <p>Powers keyword search, created-ticket counts, and category reports. It paginates through Kapture results until a page returns fewer than the limit.</p>
+                    </div>
+                  </div>
+                  <pre>[
+  {
+    "start_date": "2026-06-14",
+    "end_date": "2026-06-14",
+    "limit": "500",
+    "offset": "0",
+    "phone": "",
+    "status": "P",
+    "fd_ticket_detail": [{}],
+    "fd_custom_ticket_detail": [{}],
+    "valmo_tech_support": [{}]
+  }
+]</pre>
+                  <table>
+                    <thead>
+                      <tr><th>Status Value</th><th>Meaning</th></tr>
+                    </thead>
+                    <tbody>
+                      <tr><td><code>P</code></td><td>Pending tickets.</td></tr>
+                      <tr><td><code>C</code></td><td>Completed tickets.</td></tr>
+                      <tr><td><code>""</code></td><td>All tickets.</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </article>
+
+              <article class="api-card">
+                <div class="api-title">
+                  <h3><span class="method post">POST</span> Send Email Reply</h3>
+                  <span class="pill rose">Customer Facing</span>
+                </div>
+                <div class="api-body">
+                  <div class="endpoint"><code>/api/version3/ticket/send-email</code></div>
+                  <div class="api-grid">
+                    <div class="info">
+                      <h3>What it is for</h3>
+                      <p>Sends the actual reply to the customer from Kapture.</p>
+                    </div>
+                    <div class="info">
+                      <h3>What it does</h3>
+                      <p>Posts multipart form-data with ticket details, sender, recipient, subject, HTML reply body, and optional attachments.</p>
+                    </div>
+                  </div>
+                  <table>
+                    <thead>
+                      <tr><th>Form Field</th><th>Purpose</th></tr>
+                    </thead>
+                    <tbody>
+                      <tr><td><code>task_id</code></td><td>Kapture task ID.</td></tr>
+                      <tr><td><code>ticket_id</code></td><td>Kapture ticket ID.</td></tr>
+                      <tr><td><code>folder_id</code></td><td>Kapture folder ID.</td></tr>
+                      <tr><td><code>message_id</code></td><td>Last conversation ID.</td></tr>
+                      <tr><td><code>from_email</code></td><td>Defaults to <code>tech-support@valmo.in</code>.</td></tr>
+                      <tr><td><code>to_email</code></td><td>Customer email from ticket details.</td></tr>
+                      <tr><td><code>subject_email</code></td><td>Existing subject, prefixed with <code>Re:</code> when required.</td></tr>
+                      <tr><td><code>email_content</code></td><td>Final HTML message with greeting, body, and signature.</td></tr>
+                      <tr><td><code>attachment_file</code></td><td>Optional screenshots or files.</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </article>
+
+              <article class="api-card">
+                <div class="api-title">
+                  <h3><span class="method post">POST</span> Update Ticket From Other Source</h3>
+                  <span class="pill amber">Status Update</span>
+                </div>
+                <div class="api-body">
+                  <div class="endpoint"><code>/update-ticket-from-other-source.html/v.2.0</code></div>
+                  <div class="api-grid">
+                    <div class="info">
+                      <h3>What it is for</h3>
+                      <p>Updates ticket status/substatus after the reply is sent.</p>
+                    </div>
+                    <div class="info">
+                      <h3>What it does</h3>
+                      <p>Moves the ticket to pending or completed using the configured substatus key and comment. Kapture shows this as a System timeline activity.</p>
+                    </div>
+                  </div>
+                  <pre>[
+  {
+    "comment": "Resolved by Obulappagari Naveen Kumar.",
+    "ticket_id": "4781001540055",
+    "callback_time": "",
+    "sub_status": "WOC",
+    "queue": "",
+    "disposition": "Valmo Tech Support"
+  }
+]</pre>
+                </div>
+              </article>
+
+              <article class="api-card">
+                <div class="api-title">
+                  <h3><span class="method post">POST</span> Add Note API</h3>
+                  <span class="pill rose">Not Used Now</span>
+                </div>
+                <div class="api-body">
+                  <div class="endpoint"><code>/api/version3/ticket/add-note</code></div>
+                  <div class="callout amber">
+                    <strong>Why this is documented</strong>
+                    <p>This endpoint can create a separate Kapture Notes card. We removed it from the current send flow because the requested final behavior is the simpler System status activity, not a separate green note card.</p>
+                  </div>
+                </div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section id="local-apis" class="section band-teal">
+          <div class="section-head">
+            <div>
+              <h2>Local Backend APIs</h2>
+              <p>These endpoints are served by the local Python server and are used by the browser UI.</p>
+            </div>
+            <span class="pill green">127.0.0.1</span>
+          </div>
+          <div class="section-body">
+            <table>
+              <thead>
+                <tr>
+                  <th>Endpoint</th>
+                  <th>Method</th>
+                  <th>What It Does</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><code>/api/env</code></td><td>GET</td><td>Returns whether config keys are loaded. It never returns secret values.</td></tr>
+                <tr><td><code>/api/stats</code></td><td>GET</td><td>Returns local sent/resolved tracker summary.</td></tr>
+                <tr><td><code>/api/config</code></td><td>POST</td><td>Saves config values into the running server process.</td></tr>
+                <tr><td><code>/api/dry-run</code></td><td>POST</td><td>Fetches ticket details and evaluates eligibility without sending.</td></tr>
+                <tr><td><code>/api/send</code></td><td>POST</td><td>Runs dry run again, sends replies for eligible tickets, optionally updates status, and updates tracker.</td></tr>
+                <tr><td><code>/api/count</code></td><td>POST</td><td>Counts tickets for one date and status filter.</td></tr>
+                <tr><td><code>/api/search</code></td><td>POST</td><td>Pulls tickets by date range and filters by keywords.</td></tr>
+                <tr><td><code>/api/category-report</code></td><td>POST</td><td>Creates daily category counts for selected statuses and category keywords.</td></tr>
+                <tr><td><code>/api/stats/reset</code></td><td>POST</td><td>Clears the local resolution tracker.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="config" class="section">
+          <div class="section-head">
+            <div>
+              <h2>Configuration</h2>
+              <p>These are the required keys. Actual values are intentionally not written in this document.</p>
+            </div>
+            <span class="pill rose">Secrets</span>
+          </div>
+          <div class="section-body">
+            <table>
+              <thead>
+                <tr>
+                  <th>Key</th>
+                  <th>Used For</th>
+                  <th>Required When</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><code>KAPTURE_USERNAME</code></td><td>Kapture portal login.</td><td>Sending replies and pull-token fallback.</td></tr>
+                <tr><td><code>KAPTURE_PASSWORD</code></td><td>Kapture portal login password.</td><td>Sending replies and pull-token fallback.</td></tr>
+                <tr><td><code>KAPTURE_TICKET_GET_AUTHORIZATION</code></td><td>Basic auth for fetching one ticket by ticket ID.</td><td>Dry run and send replies.</td></tr>
+                <tr><td><code>KAPTURE_TICKET_PULL_AUTHORIZATION</code></td><td>Basic auth for pulling tickets by date range.</td><td>Keyword search, daily count, and category reports.</td></tr>
+                <tr><td><code>KAPTURE_TICKET_UPDATE_AUTHORIZATION</code></td><td>Basic auth for status updates.</td><td>Put to pending or mark completed.</td></tr>
+              </tbody>
+            </table>
+            <div class="callout rose" style="margin-top: 16px;">
+              <strong>Credential handling</strong>
+              <p>Keep real username, password, and tokens only in local config or a secure secret store. Do not share `kapture.env` in chat, email, screenshots, or source control.</p>
+            </div>
+          </div>
+        </section>
+
+        <section id="eligibility" class="section band-blue">
+          <div class="section-head">
+            <div>
+              <h2>Eligibility Checks</h2>
+              <p>These checks decide which tickets are safe to send.</p>
+            </div>
+            <span class="pill blue">Dry Run</span>
+          </div>
+          <div class="section-body">
+            <table>
+              <thead>
+                <tr>
+                  <th>Check</th>
+                  <th>Reason If Skipped</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>Ticket details must be fetched successfully.</td><td>Fetch error is shown in the result table.</td></tr>
+                <tr><td>Pending-only mode requires status to be pending.</td><td><code>status_is_...</code></td></tr>
+                <tr><td>Ticket must have a customer email.</td><td><code>missing_to_email</code></td></tr>
+                <tr><td>Skip replied mode skips <code>Replied</code> or <code>RES</code>.</td><td><code>substatus_indicates_already_replied</code></td></tr>
+                <tr><td>Recipient must not be a Valmo support mailbox.</td><td><code>to_email_is_valmo</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="reply" class="section band-green">
+          <div class="section-head">
+            <div>
+              <h2>Reply and Status Logic</h2>
+              <p>How the visible customer reply and Kapture status activity are built.</p>
+            </div>
+            <span class="pill green">Final Behavior</span>
+          </div>
+          <div class="section-body">
+            <div class="grid-2">
+              <div class="info">
+                <h3>Greeting</h3>
+                <p>The default greeting is <code>Hi {name},</code>. If the ticket has a usable customer/requester name, it is inserted. Otherwise it falls back to <code>Hi Team,</code>.</p>
+              </div>
+              <div class="info">
+                <h3>Signature</h3>
+                <p>The email signature remains <code>Regards, Valmo Tech Support</code>. The agent name is not used as the email signature.</p>
+              </div>
+              <div class="info">
+                <h3>Status Actions</h3>
+                <p><code>No status change</code> sends only the reply. <code>Put to Pending</code> uses substatus key <code>US</code>. <code>Mark Completed</code> uses the selected disposition/current-substatus key. Default is <code>WOC</code> for Waiting on Customer; choose <code>RS</code> for Resolved or <code>CL</code> for Closed.</p>
+              </div>
+              <div class="info">
+                <h3>Status Activity</h3>
+                <p>Kapture shows the update as a System activity because the external update API is used. Example: <code>Resolved by Obulappagari Naveen Kumar.</code></p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="reports" class="section band-violet">
+          <div class="section-head">
+            <div>
+              <h2>Search and Reports</h2>
+              <p>How keyword matching and category counting work.</p>
+            </div>
+            <span class="pill blue">Reports</span>
+          </div>
+          <div class="section-body">
+            <div class="grid-2">
+              <div class="info">
+                <h3>Keyword Search</h3>
+                <ul>
+                  <li>Accepts comma-separated keywords.</li>
+                  <li>Flattens all returned ticket fields before matching.</li>
+                  <li>Supports any keyword or all keywords.</li>
+                  <li>Returns matched keywords and matched fields.</li>
+                  <li>Can download CSV or load matched ticket IDs into reply page.</li>
+                </ul>
+              </div>
+              <div class="info">
+                <h3>Category Report</h3>
+                <ul>
+                  <li>Accepts categories such as <code>DRS,BTS</code>.</li>
+                  <li>Supports pending, completed, pending + completed, or all.</li>
+                  <li>Counts day by day.</li>
+                  <li>Exports date, status, category, and count as CSV.</li>
+                  <li>Range is capped at 32 days per report run.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="tracker" class="section">
+          <div class="section-head">
+            <div>
+              <h2>Resolution Tracker</h2>
+              <p>Local counters for day-to-day monitoring.</p>
+            </div>
+            <span class="pill green">Local File</span>
+          </div>
+          <div class="section-body">
+            <table>
+              <thead>
+                <tr>
+                  <th>Metric</th>
+                  <th>How It Is Counted</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>Replies Sent Today</td><td>Successful send-email responses for today's send runs.</td></tr>
+                <tr><td>Resolved Today</td><td>Successful completed status updates for today's send runs.</td></tr>
+                <tr><td>Total Replies Sent</td><td>Unique ticket IDs with successful reply sends.</td></tr>
+                <tr><td>Total Resolved</td><td>Unique ticket IDs with successful completed status updates.</td></tr>
+              </tbody>
+            </table>
+            <p class="small-note" style="margin-top: 12px;">Tracker data is stored in <code>kapture_ticket_stats.json</code>. It is local only and can be reset from the UI.</p>
+          </div>
+        </section>
+
+        <section id="safety" class="section band-amber">
+          <div class="section-head">
+            <div>
+              <h2>Safety Controls</h2>
+              <p>Controls added to reduce accidental bulk mistakes.</p>
+            </div>
+            <span class="pill amber">Important</span>
+          </div>
+          <div class="section-body">
+            <div class="grid-2">
+              <div class="callout green">
+                <strong>Before sending</strong>
+                <p>Run dry run, review eligible/skipped rows, then send a small sample before increasing volume.</p>
+              </div>
+              <div class="callout amber">
+                <strong>Bulk sends</strong>
+                <p>The reply UI limit is capped at 300 ticket IDs per send run. Search and reports are capped at 32 days per run.</p>
+              </div>
+              <div class="callout blue">
+                <strong>Attachments</strong>
+                <p>Maximum 5 files and 8 MB total attachment size per send run.</p>
+              </div>
+              <div class="callout rose">
+                <strong>Status update</strong>
+                <p>Status action happens only after the reply succeeds. If no status action is selected, only the reply is sent.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="limitations" class="section">
+          <div class="section-head">
+            <div>
+              <h2>Known Limitations</h2>
+              <p>Useful context before depending on the tool for larger bulk operations.</p>
+            </div>
+            <span class="pill rose">Read First</span>
+          </div>
+          <div class="section-body">
+            <ul>
+              <li>This is a local automation tool, not an official packaged Kapture integration.</li>
+              <li>Several Kapture endpoints were derived from portal Network calls, so Kapture can change them.</li>
+              <li>Status updates show as System activities because the external update API is used.</li>
+              <li>The pull-token fallback through portal login may not work in every Kapture environment.</li>
+              <li>The tracker is local and may differ from Kapture if tickets are changed manually elsewhere.</li>
+              <li>Real credentials and tokens must be protected outside the documentation.</li>
+            </ul>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="page footer">
+      Kapture Ticket Reply Automation reference. Generated for local Valmo Tech Support workflow.
+    </footer>
+  </body>
+</html>
