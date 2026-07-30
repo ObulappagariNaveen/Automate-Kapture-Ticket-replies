@@ -244,6 +244,26 @@ def dry_run(body: dict[str, Any]) -> dict[str, Any]:
     opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(CookieJar()))
     rows = []
     for ticket_id in ticket_ids:
+        if args.skip_replied_substatus and ticket_id in args.manual_skip_ticket_ids:
+            rows.append(
+                {
+                    "ticket_id": ticket_id,
+                    "eligible": False,
+                    "reason": "manually_marked_already_replied",
+                    "checked_at": kapture.now_iso(),
+                }
+            )
+            continue
+        if args.skip_replied_substatus and ticket_id in args.already_sent_ticket_ids:
+            rows.append(
+                {
+                    "ticket_id": ticket_id,
+                    "eligible": False,
+                    "reason": "already_sent_by_this_automation",
+                    "checked_at": kapture.now_iso(),
+                }
+            )
+            continue
         details, error = kapture.get_ticket_details(opener, ticket_id, token)
         row = kapture.evaluate_ticket(ticket_id, details, error, args)
         row["checked_at"] = kapture.now_iso()
