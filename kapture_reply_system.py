@@ -30,6 +30,7 @@ import datetime as dt
 import json
 import mimetypes
 import os
+import re
 import sys
 import time
 import uuid
@@ -117,6 +118,63 @@ def latest_reply_from_valmo_evidence(task: dict[str, Any]) -> str:
             return f"{field}={raw_value[:120]}"
         if any(name in normalized_value for name in VALMO_REPLY_NAMES):
             return f"{field}={raw_value[:120]}"
+    return ""
+
+
+def strip_standard_acknowledgement(value: str) -> str:
+    normalized = " ".join(value.replace("\u00a0", " ").split()).casefold()
+    patterns = (
+        r"thanks for raising a ticket to valmo tech support\.?",
+        r"your ticket reference number is\s*[0-9]+\.?",
+        r"we are looking into your request and will provide an update soon\.?",
+        r"thanks and regards\s+valmo tech support",
+    )
+    for pattern in patterns:
+        normalized = re.sub(pattern, " ", normalized, flags=re.IGNORECASE)
+    return " ".join(normalized.split())
+
+
+def prior_valmo_reply_evidence(task: dict[str, Any]) -> str:
+    body_keys = (
+        "conversation",
+        "reply",
+        "message",
+        "mail",
+        "email",
+        "body",
+        "content",
+        "description",
+        "comment",
+        "note",
+        "thread",
+    )
+    valmo_markers = tuple(email.casefold() for email in VALMO_EMAILS | {FROM_EMAIL}) + (
+        "valmo tech support",
+        "power mail by kapture",
+    )
+    reply_markers = (
+        "regards",
+        "wrote",
+        "please",
+        "check",
+        "resolved",
+        "closing",
+        "contact support",
+        "waiting on customer",
+    )
+
+    for field, raw_value in flatten_fields(task):
+        normalized_field = field.replace("-", "_").casefold()
+        if not any(marker in normalized_field for marker in body_keys):
+            continue
+
+        cleaned_value = strip_standard_acknowledgement(raw_value)
+        if not cleaned_value:
+            continue
+        has_valmo_marker = any(marker in cleaned_value for marker in valmo_markers)
+        has_reply_marker = any(marker in cleaned_value for marker in reply_markers)
+        if has_valmo_marker and has_reply_marker:
+            return f"{field} contains previous Valmo reply"
     return ""
 
 
@@ -468,6 +526,7 @@ def evaluate_ticket(
     to_email = derive_to_email(task)
     customer_name = derive_customer_name(task)
     valmo_reply_evidence = latest_reply_from_valmo_evidence(task)
+    prior_valmo_evidence = prior_valmo_reply_evidence(task)
 
     reasons = []
     if args.only_pending and status.lower() != "pending":
@@ -482,6 +541,8 @@ def evaluate_ticket(
         reasons.append("already_sent_by_this_automation")
     if args.skip_replied_substatus and valmo_reply_evidence:
         reasons.append("latest_reply_looks_from_valmo")
+    if args.skip_replied_substatus and prior_valmo_evidence:
+        reasons.append("conversation_contains_prior_valmo_reply")
     if any(email in VALMO_EMAILS for email in normalized_email_list(to_email)):
         reasons.append("to_email_is_valmo")
 
@@ -506,6 +567,7 @@ def evaluate_ticket(
         "last_source": str(task.get("lastSource") or ""),
         "last_conversation_time": str(task.get("lastConvesationTime") or ""),
         "valmo_reply_evidence": valmo_reply_evidence,
+        "prior_valmo_reply_evidence": prior_valmo_evidence,
         "url": str(task.get("url") or ""),
         "eligible": not reasons,
         "reason": ";".join(reasons),

@@ -79,7 +79,11 @@ function renderRows(rows) {
   } else {
     for (const row of lastRows) {
       const tr = document.createElement("tr");
-      const response = row.send_response ? `HTTP ${row.send_http_status}: ${row.send_response}` : row.reason || "";
+      const evidence = [row.valmo_reply_evidence, row.prior_valmo_reply_evidence]
+        .filter(Boolean)
+        .join(" | ");
+      const reason = evidence ? `${row.reason || ""} (${evidence})` : row.reason || "";
+      const response = row.send_response ? `HTTP ${row.send_http_status}: ${row.send_response}` : reason;
       const updateResponse = row.update_response
         ? `HTTP ${row.update_http_status}: ${row.update_response}`
         : "";
