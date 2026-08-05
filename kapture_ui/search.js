@@ -272,16 +272,16 @@ function downloadCategoryReport() {
   log(`Downloaded ${lastCategoryRows.length} category report row(s).`);
 }
 
-$("searchBtn").addEventListener("click", runKeywordSearch);
-$("countBtn").addEventListener("click", runCount);
-$("useMatchesBtn").addEventListener("click", useMatchedTickets);
-$("downloadSearchBtn").addEventListener("click", downloadSearchResults);
-$("agedPendingBtn").addEventListener("click", runAgedPending);
-$("downloadAgedBtn").addEventListener("click", downloadAgedResults);
-$("useAgedBtn").addEventListener("click", useAgedTickets);
-$("ocrTestBtn").addEventListener("click", runOcrTest);
-$("categoryReportBtn").addEventListener("click", runCategoryReport);
-$("downloadCategoryReportBtn").addEventListener("click", downloadCategoryReport);
+onClick("searchBtn", runKeywordSearch);
+onClick("countBtn", runCount);
+onClick("useMatchesBtn", useMatchedTickets);
+onClick("downloadSearchBtn", downloadSearchResults);
+onClick("agedPendingBtn", runAgedPending);
+onClick("downloadAgedBtn", downloadAgedResults);
+onClick("useAgedBtn", useAgedTickets);
+onClick("ocrTestBtn", runOcrTest);
+onClick("categoryReportBtn", runCategoryReport);
+onClick("downloadCategoryReportBtn", downloadCategoryReport);
 
 const todayValue = today();
 $("countDate").value = todayValue;

@@ -33,10 +33,10 @@ The tool does not automatically close every ticket. It only sends replies and pe
 
 ## Project Location
 
-Primary VS Code project:
+Primary project (git checkout, tracks `origin/main`):
 
 ```text
-/Users/obulappagari.naveen/Documents/Codex/2026-07-07/hi-i-want-to-send-an/Automate Kapture Ticket replies
+/Users/obulappagari.naveen/Documents/Projects/Automate-Kapture-Ticket-replies
 ```
 
 Live local service copy:
@@ -62,8 +62,9 @@ http://127.0.0.1:8765/reply.html
 | `kapture_ui/search.js` | Browser logic for keyword search, counts, report generation, and CSV downloads. |
 | `kapture_ui/reply.html` | Dry run and send replies page. |
 | `kapture_ui/reply.js` | Browser logic for compose, attachments, dry run, send, and tracker display. |
-| `kapture_ui/common.js` | Shared UI helpers, config save, API calls, CSV helpers. |
-| `kapture_ui/styles.css` | UI styling. |
+| `kapture_ui/common.js` | Shared UI helpers, config save, API calls, CSV helpers, theme toggle. |
+| `kapture_ui/theme.js` | Applies the saved light/dark theme before first paint. Loaded synchronously in `<head>`. |
+| `kapture_ui/styles.css` | Design system: theme tokens, layout, cards, tables, buttons. |
 | `kapture.env` | Local runtime credentials/tokens. Do not share this file. |
 | `kapture.env.example` | Safe placeholder template for required config keys. |
 | `kapture_ticket_stats.json` | Local tracker for sent/resolved counts. |
@@ -478,7 +479,37 @@ These are internal APIs exposed only by the local Python server.
 | `/api/count` | POST | Counts tickets for one date and status filter. |
 | `/api/search` | POST | Pulls tickets by date range and filters by keywords. |
 | `/api/category-report` | POST | Generates daily category counts for selected statuses and keywords. |
+| `/api/aged-pending` | POST | Lists pending tickets older than N days whose substatus key is still in the allowed set (default `US,PS`). |
+| `/api/ocr-test` | POST | Runs Tesseract over one uploaded screenshot and reports keyword/pattern matches. Requires `tesseract` on PATH. |
 | `/api/stats/reset` | POST | Clears the local tracker file. |
+
+### Request Requirements
+
+Every `POST` above must satisfy all three checks or the server answers `403`:
+
+| Check | Rule |
+| --- | --- |
+| Client address | Must be loopback. The server also refuses to start on a non-loopback `--host`. |
+| `Origin` header | Must be absent, or point at a loopback host. |
+| `X-Kapture-UI` header | Must be present. `common.js` sends `X-Kapture-UI: 1` on every POST. |
+
+The header is the important one. A browser cannot attach a custom header to a
+cross-origin request without a CORS preflight, and `OPTIONS` always returns `405`
+with no CORS headers, so a preflight can never succeed. That closes the hole where
+any other page open in the same browser could have driven `/api/send` using the
+credentials this server already holds in memory.
+
+Request bodies are capped at 64 MB. Unhandled exceptions log the traceback to the
+server terminal and return only a generic message to the browser.
+
+If you call these endpoints yourself, for example with `curl`, include the header:
+
+```bash
+curl -X POST http://127.0.0.1:8765/api/dry-run \
+  -H 'Content-Type: application/json' \
+  -H 'X-Kapture-UI: 1' \
+  -d '{"ticket_ids": "4781001540055", "limit": 1}'
+```
 
 ## Keyword Search Logic
 
@@ -541,6 +572,12 @@ Implemented safety controls:
 - Attachment count and size are limited.
 - Search/report ranges are capped at 32 days.
 - Config panel hides token/password values.
+- Bulk sends are paced one second apart so Kapture does not see a burst.
+- Mutating endpoints reject anything that is not this UI on this machine. See
+  [Request Requirements](#request-requirements).
+- Send and Dry Run buttons lock while a run is in flight, so a second click cannot
+  start an overlapping send.
+- Responses carry `nosniff`, `X-Frame-Options: DENY`, and a `script-src 'self'` CSP.
 
 Recommended operating process:
 

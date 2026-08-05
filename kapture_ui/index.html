@@ -5,23 +5,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta http-equiv="refresh" content="0; url=/search.html" />
     <title>Kapture Reply Console</title>
+    <script src="/theme.js"></script>
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
-    <main class="shell landing">
-      <section class="topbar">
-        <div>
-          <h1>Kapture Reply Console</h1>
-          <p>Opening keyword search...</p>
+    <main class="landing">
+      <div class="landing-card">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 4h16v11a2 2 0 0 1-2 2H9l-5 4z" />
+            <path d="M8 9h8M8 12.5h5" />
+          </svg>
+        </span>
+        <h1>Kapture Reply Console</h1>
+        <p>Opening keyword search…</p>
+        <div class="landing-links">
+          <a class="button primary" href="/search.html">Keyword Search</a>
+          <a class="button" href="/reply.html">Send Replies</a>
         </div>
-      </section>
-      <section class="actions">
-        <a class="button primary" href="/search.html">Keyword Search</a>
-        <a class="button" href="/reply.html">Send Replies</a>
-      </section>
+      </div>
     </main>
-    <script>
-      window.location.replace("/search.html");
-    </script>
   </body>
 </html>

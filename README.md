@@ -21,6 +21,26 @@ Open:
 - Keyword Search: http://127.0.0.1:8765/search.html
 - Send Replies: http://127.0.0.1:8765/reply.html
 
+The UI follows your system light/dark setting, and the **Switch theme** button in the
+sidebar overrides it per browser.
+
+To push this checkout to the launchd service that serves port 8765:
+
+```bash
+./sync_live_runtime.sh
+```
+
+## Security
+
+The server binds loopback only and refuses to start on any other host, because the
+running process holds your Kapture credentials in memory.
+
+Every mutating `POST` must carry an `X-Kapture-UI` header, must come from a loopback
+client, and must not carry a foreign `Origin`. The UI sends this automatically. This
+stops any other page open in your browser from silently driving `/api/send` with the
+credentials the server already holds. If you call the API by hand, add
+`-H 'X-Kapture-UI: 1'`.
+
 ## Config
 
 Use the Config panel in the UI to paste the Kapture tokens, username, and password for the current server session.

@@ -12,13 +12,14 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import traceback
 from difflib import SequenceMatcher
 from http.cookiejar import CookieJar
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import urlparse
 import urllib.request
 
 
@@ -27,6 +28,16 @@ UI_ROOT = ROOT / "kapture_ui"
 ENV_FILE = ROOT / "kapture.env"
 STATS_FILE = ROOT / "kapture_ticket_stats.json"
 SKIP_TICKET_IDS_FILE = ROOT / "kapture_skip_ticket_ids.txt"
+
+# A browser cannot set a custom header on a cross-origin request without a CORS
+# preflight, and this server never answers a preflight with CORS headers. Requiring
+# the header is what stops any random page in the same browser from driving
+# /api/send with the credentials this process already holds in memory.
+UI_REQUEST_HEADER = "X-Kapture-UI"
+LOOPBACK_HOSTS = {"127.0.0.1", "::1", "localhost", "[::1]"}
+MAX_REQUEST_BYTES = 64 * 1024 * 1024
+SEND_DELAY_SECONDS = 1.0
+
 sys.path.insert(0, str(ROOT))
 
 import kapture_reply_system as kapture  # noqa: E402
@@ -306,6 +317,7 @@ def send(body: dict[str, Any]) -> dict[str, Any]:
     attachments, attachment_error = decode_attachments(body.get("attachments") or [])
     if attachment_error:
         return {"ok": False, "error": attachment_error, "rows": rows}
+    sent_any = False
     for row in rows:
         row["send_http_status"] = ""
         row["send_response"] = ""
@@ -313,6 +325,9 @@ def send(body: dict[str, Any]) -> dict[str, Any]:
         row["update_response"] = ""
         if not row.get("eligible"):
             continue
+        # Pace bulk runs the same way the CLI does, so Kapture does not see a burst.
+        if sent_any:
+            time.sleep(SEND_DELAY_SECONDS)
         status, text = kapture.send_reply(
             opener,
             row,
@@ -321,6 +336,7 @@ def send(body: dict[str, Any]) -> dict[str, Any]:
             attachments,
             message_html,
         )
+        sent_any = True
         row["send_http_status"] = status
         row["send_response"] = text[:500]
         if 200 <= status < 300 and status_action != "none":
@@ -1056,7 +1072,23 @@ def aged_pending_tickets(body: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def is_loopback_client(client_host: str) -> bool:
+    host = str(client_host or "").strip().lower()
+    return host in LOOPBACK_HOSTS or host.startswith("127.")
+
+
+def origin_is_local(origin: str) -> bool:
+    """Blank Origin means a same-origin/non-browser call, which is fine here."""
+    if not origin:
+        return True
+    hostname = urlparse(origin).hostname or ""
+    return hostname.lower() in LOOPBACK_HOSTS
+
+
 class Handler(BaseHTTPRequestHandler):
+    server_version = "KaptureReplyUI"
+    sys_version = ""
+
     def log_message(self, format: str, *args: Any) -> None:
         return
 
@@ -1065,10 +1097,44 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", content_type)
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(content)))
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header(
+            "Content-Security-Policy",
+            "default-src 'self'; img-src 'self' data: blob:; "
+            "style-src 'self' 'unsafe-inline'; script-src 'self'; "
+            "connect-src 'self'; frame-ancestors 'none'; base-uri 'none'",
+        )
         self.end_headers()
         self.wfile.write(content)
 
+    def send_error_json(self, status: int, message: str) -> None:
+        _status, content = json_bytes({"ok": False, "error": message}, status)
+        self.send_content(status, content, "application/json")
+
+    def reject_reason(self) -> str:
+        """Return a rejection message for an untrusted request, else ''."""
+        if not is_loopback_client(self.client_address[0] if self.client_address else ""):
+            return "This server only accepts requests from this machine."
+        if not origin_is_local(self.headers.get("Origin") or ""):
+            return "Cross-origin requests are not allowed."
+        if not self.headers.get(UI_REQUEST_HEADER):
+            return (
+                f"Missing {UI_REQUEST_HEADER} header. Open the tool at "
+                "http://127.0.0.1:8765/ instead of calling this endpoint directly."
+            )
+        return ""
+
+    def do_OPTIONS(self) -> None:
+        # Never answer a CORS preflight, so cross-origin callers cannot get permission
+        # to send the header required above.
+        self.send_error_json(405, "Preflight is not supported")
+
     def do_GET(self) -> None:
+        if not is_loopback_client(self.client_address[0] if self.client_address else ""):
+            self.send_content(403, b"Forbidden", "text/plain")
+            return
         parsed = urlparse(self.path)
         if parsed.path == "/api/env":
             status, content = json_bytes({"ok": True, "env": missing_env()})
@@ -1087,9 +1153,19 @@ class Handler(BaseHTTPRequestHandler):
         self.send_content(200, file_path.read_bytes(), content_type)
 
     def do_POST(self) -> None:
+        rejection = self.reject_reason()
+        if rejection:
+            self.send_error_json(403, rejection)
+            return
         try:
             length = int(self.headers.get("Content-Length") or "0")
+            if length > MAX_REQUEST_BYTES:
+                self.send_error_json(413, "Request body is too large")
+                return
             body = json.loads(self.rfile.read(length).decode("utf-8") or "{}")
+            if not isinstance(body, dict):
+                self.send_error_json(400, "Request body must be a JSON object")
+                return
             path = urlparse(self.path).path
             if path == "/api/dry-run":
                 result = dry_run(body)
@@ -1117,11 +1193,11 @@ class Handler(BaseHTTPRequestHandler):
             status, content = json_bytes(result, 200 if result.get("ok") else 400)
             self.send_content(status, content, "application/json")
         except Exception as exc:
-            status, content = json_bytes(
-                {"ok": False, "error": str(exc), "trace": traceback.format_exc(limit=3)},
-                500,
-            )
-            self.send_content(status, content, "application/json")
+            # Keep the stack trace in the terminal running the server; the browser
+            # response stays generic so internals are not handed to a caller.
+            print(f"[error] {urlparse(self.path).path}: {exc}", file=sys.stderr)
+            traceback.print_exc(file=sys.stderr)
+            self.send_error_json(500, f"Server error: {type(exc).__name__}. See the server terminal for details.")
 
 
 def mimetype(path: Path) -> str:
@@ -1131,6 +1207,14 @@ def mimetype(path: Path) -> str:
         return "text/css; charset=utf-8"
     if path.suffix == ".js":
         return "text/javascript; charset=utf-8"
+    if path.suffix == ".svg":
+        return "image/svg+xml"
+    if path.suffix == ".ico":
+        return "image/x-icon"
+    if path.suffix == ".png":
+        return "image/png"
+    if path.suffix == ".woff2":
+        return "font/woff2"
     return "application/octet-stream"
 
 
@@ -1140,6 +1224,13 @@ def main() -> None:
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8765)
     args = parser.parse_args()
+    if not is_loopback_client(args.host):
+        print(
+            f"Refusing to bind {args.host}: this tool holds Kapture credentials in memory "
+            "and must stay on 127.0.0.1.",
+            file=sys.stderr,
+        )
+        raise SystemExit(2)
     server = ThreadingHTTPServer((args.host, args.port), Handler)
     print(f"Kapture UI running at http://{args.host}:{args.port}")
     server.serve_forever()

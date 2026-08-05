@@ -232,7 +232,7 @@ function renderTracker(data) {
     : `No send run recorded yet.${manualSkip}`;
 }
 
-$("dryRunBtn").addEventListener("click", async () => {
+onClick("dryRunBtn", async () => {
   try {
     log("Running dry run...");
     const data = await api("/api/dry-run", payload());
@@ -244,7 +244,7 @@ $("dryRunBtn").addEventListener("click", async () => {
   }
 });
 
-$("sendBtn").addEventListener("click", async () => {
+onClick("sendBtn", async () => {
   const eligible = lastRows.filter((row) => row.eligible).length;
   if (!eligible) return;
   const attachmentNote = selectedAttachments.length
@@ -316,10 +316,10 @@ $("clearBtn").addEventListener("click", () => {
   log("Cleared ticket list.");
 });
 
-$("loadMatchesBtn").addEventListener("click", loadMatchedTickets);
+onClick("loadMatchesBtn", loadMatchedTickets);
 $("completedSubStatusPreset").addEventListener("change", syncCompletedSubstatusPreset);
 
-$("resetTrackerBtn").addEventListener("click", async () => {
+onClick("resetTrackerBtn", async () => {
   const ok = window.confirm("Reset local sent/resolved ticket tracker?");
   if (!ok) return;
   try {
